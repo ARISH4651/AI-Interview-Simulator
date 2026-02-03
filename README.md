@@ -1,196 +1,225 @@
-# 🎯 AI Interview Simulator
+# KG-AIChatBot
 
-An intelligent interview practice platform powered by AI that helps candidates prepare for technical interviews with real-time feedback and evaluation.
+A comprehensive hospital chatbot system with AI-powered conversational capabilities, document processing, appointment booking, and administrative features. The system consists of a FastAPI backend and React frontend, with Firebase integration for storage and real-time updates.
 
-## ✨ Features
+## Project Overview
 
-- **🔐 JWT Authentication** - Secure user registration and login
-- **📄 Resume Upload** - Upload and parse PDF/TXT resumes
-- **🤖 AI-Powered Questions** - Generate contextual interview questions
-- **📊 Real-time Evaluation** - Get instant feedback on your answers
-- **📈 Performance Analytics** - Track your progress with detailed scoring
-- **🎯 Multiple Interview Types** - Technical, behavioral, and more
-- **🗄️ Vector Search** - ChromaDB for intelligent question matching
+KG-AIChatBot is a full-stack hospital management chatbot that provides intelligent conversational interfaces for patients to book appointments, query medical information, and interact with hospital services. The system uses advanced natural language processing and retrieval-augmented generation to answer questions based on uploaded medical documents.
 
-## 🛠️ Tech Stack
+## Architecture
+
+The application follows a microservices architecture with clear separation between frontend and backend:
+
+- **Backend**: Python-based FastAPI service handling AI operations, appointment management, and data persistence
+- **Frontend**: React-based SPA with Vite build system for fast development and optimized production builds
+- **Storage**: Firebase Storage for document management, SQLite for appointment data
+- **Deployment**: Docker containerized services orchestrated with Docker Compose
+- **AI Engine**: LangChain with Groq LLM integration, FAISS vector store for semantic search
+
+## Features
+
+### Core Functionality
+- AI-powered conversational interface with context-aware responses
+- PDF document ingestion and retrieval-augmented generation
+- Automatic document loading from Firebase Storage with incremental updates
+- Multi-method PDF parsing with fallback support
+- Vector-based semantic search using FAISS and HuggingFace embeddings
+
+### Appointment System
+- Smart appointment booking with natural language processing
+- Doctor listing and specialization filtering
+- Calendar-based date selection
+- Appointment management and retrieval
+- Excel and CSV data export support
+
+### Admin Features
+- Administrative API for managing appointments
+- User authentication with JWT
+- Doctor profile management with icons
+- SQLite database for appointment persistence
+
+### Mobile Support
+- Responsive design for mobile devices
+- Mobile-specific access configuration
+- Network setup utilities for Wi-Fi access
+
+## Tech Stack
 
 ### Backend
-- **FastAPI** - Modern Python web framework
-- **SQLite + aiosqlite** - Async database
-- **ChromaDB** - Vector database for embeddings
-- **Sentence Transformers** - Local embedding model
-- **JWT + bcrypt** - Authentication & password hashing
-- **Google Gemini** - LLM for question generation (15 RPM free)
-- **Groq Llama 3** - Backup LLM with 30 RPM free tier
+- **Framework**: FastAPI, Uvicorn, Gunicorn
+- **AI/ML**: LangChain, LangChain-Groq, Sentence Transformers
+- **Vector Store**: FAISS
+- **Document Processing**: PyPDF2, pypdf, unstructured, pdfminer.six
+- **Database**: SQLite, Firebase Admin SDK
+- **Authentication**: PyJWT
+- **Data Processing**: pandas, openpyxl
+- **API**: Python 3.11+
 
-### Database Schema
-- Users, Resumes, Interviews
-- Question Bank with embeddings
-- Analytics and rate limiting
+### Frontend
+- **Framework**: React 19.1.1
+- **Build Tool**: Vite 7.1.9
+- **UI Components**: React DatePicker
+- **Linting**: ESLint with React plugins
+- **Server**: Nginx (production)
 
-## 🚀 Quick Start
+### Infrastructure
+- **Containerization**: Docker
+- **Orchestration**: Docker Compose
+- **Storage**: Firebase Storage
+- **Environment**: Python 3.11
+
+## Installation
 
 ### Prerequisites
-- Python 3.11+
-- Git
+- Python 3.11
+- Node.js 16+
+- Docker and Docker Compose
+- Firebase account with Storage enabled
 
-### Installation
+### Local Development Setup
 
-1. **Clone the repository**
+#### Backend Setup
+
+1. Navigate to the backend directory:
 ```bash
-git clone <your-repo-url>
-cd AI\ Interview/backend
+cd Hospital_chat_bot-main/Backend
 ```
 
-2. **Create virtual environment**
+2. Create a virtual environment:
 ```bash
 python -m venv venv
-.\venv\Scripts\Activate.ps1  # Windows PowerShell
-# or
-source venv/bin/activate      # Linux/Mac
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-3. **Install dependencies**
+3. Install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
 
-4. **Set up environment variables**
+4. Configure environment variables:
 ```bash
-copy .env.example .env
+cp .env.example .env
+# Edit .env with your credentials
 ```
 
-Edit `.env` and add your API keys:
-- Get Gemini API key: https://makersuite.google.com/app/apikey
-- Get Groq API key: https://console.groq.com/keys
-
-5. **Run the server**
+5. Run the backend:
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-6. **Access the API**
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+#### Frontend Setup
 
-## 📖 API Documentation
-
-### Authentication Endpoints
-
-#### POST `/auth/register`
-Register a new user
-```json
-{
-  "email": "user@example.com",
-  "password": "password123",
-  "display_name": "John Doe"
-}
-```
-
-#### POST `/auth/login`
-Login and get JWT token
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-
-### Interview Flow
-
-1. **Upload Resume** - `POST /interviews/upload-resume`
-2. **Create Session** - `POST /interviews/sessions`
-3. **Start Interview** - `POST /interviews/sessions/{id}/start`
-4. **Submit Answer** - `POST /interviews/sessions/{id}/questions/{qid}/answer`
-5. **End Session** - `POST /interviews/sessions/{id}/end`
-
-Full API docs available at `/docs` when server is running.
-
-## 📁 Project Structure
-
-```
-backend/
-├── app/
-│   ├── api/
-│   │   └── endpoints/
-│   │       ├── auth.py           # Authentication endpoints
-│   │       ├── interviews.py     # Interview flow endpoints
-│   │       └── analytics.py      # Analytics endpoints
-│   ├── core/
-│   │   ├── config.py            # Configuration settings
-│   │   ├── database.py          # Database connection
-│   │   ├── models.py            # SQLAlchemy models
-│   │   └── firebase_config.py   # (Deprecated)
-│   ├── schemas/
-│   │   └── schemas.py           # Pydantic models
-│   ├── services/
-│   │   ├── interview_engine.py  # Core interview logic
-│   │   ├── llm/                # LLM integration
-│   │   │   ├── gemini_client.py
-│   │   │   ├── groq_client.py
-│   │   │   ├── llm_router.py
-│   │   │   └── rate_limiter.py
-│   │   ├── rag/                # Vector database
-│   │   │   ├── chroma_store.py
-│   │   │   └── pgvector_store.py  # (Deprecated)
-│   │   ├── cache/              # Caching layer
-│   │   │   └── redis_service.py   # (Deprecated)
-│   │   └── storage/
-│   │       └── s3_service.py      # (Deprecated)
-│   └── main.py                 # FastAPI app entry point
-├── alembic/                    # Database migrations
-├── scripts/                    # Utility scripts
-├── requirements.txt           # Python dependencies
-├── .env.example              # Environment template
-└── README.md                 # This file
-```
-
-## 🔒 Security
-
-- Passwords hashed with bcrypt
-- JWT tokens with 30-minute expiry
-- Secure HTTP-only authentication
-- CORS configured for allowed origins
-
-**⚠️ Important**: Change `SECRET_KEY` in production!
-
-## 🧪 Development
-
-### Run tests
+1. Navigate to the frontend directory:
 ```bash
-pytest
+cd Hospital_chat_bot-main/frontend
 ```
 
-### Code formatting
+2. Install dependencies:
 ```bash
-black app/
-isort app/
+npm install
 ```
 
-### Type checking
+3. Run the development server:
 ```bash
-mypy app/
+npm run dev
 ```
 
-## 🐳 Docker (Optional)
+### Docker Deployment
+
+1. Navigate to the project root:
+```bash
+cd Hospital_chat_bot-main
+```
+
+2. Create backend `.env` file:
+```bash
+cp Backend/.env.example Backend/.env
+# Configure your environment variables
+```
+
+3. Build and start services:
+```bash
+docker-compose up --build
+```
+
+4. Access the application:
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- API Documentation: http://localhost:8000/docs
+
+### Windows Quick Start
+
+For Windows users, batch scripts are provided:
 
 ```bash
-docker build -t ai-interview-backend .
-docker run -p 8000:8000 ai-interview-backend
+# Setup firewall rules for network access
+SETUP_FIREWALL.bat
+
+# Start mobile-accessible server
+START_MOBILE.bat
+
+# Or use Wi-Fi specific startup
+cd Hospital_chat_bot-main
+start-wifi.bat
 ```
 
-## 📝 License
+## Usage
 
-MIT License - see LICENSE file for details
+### Chat Interface
 
-## 🤝 Contributing
+1. Open the web application at http://localhost:3000
+2. Type your question or request in the chat input
+3. The AI assistant will respond based on available documents
+4. For appointment booking, mention the doctor name, date, and reason
 
-Contributions welcome! Please read CONTRIBUTING.md first.
+### Document Management
 
-## 📧 Contact
+Documents are automatically loaded from Firebase Storage:
+- Upload PDF files to your Firebase Storage bucket
+- The system checks for new files every 30 seconds
+- Manual refresh available via the sidebar button
+- Supports large document processing with batch chunking
 
-For questions or support, open an issue on GitHub.
+### Appointment Booking
 
----
+Natural language examples:
+- "Book an appointment with Dr. Smith for tomorrow"
+- "I need to see a cardiologist next week"
+- "Schedule me for a checkup on January 30th"
 
-Built with ❤️ using FastAPI and AI
+The system extracts appointment details and presents confirmation.
+
+### Admin Operations
+
+Access admin endpoints at `/admin/`:
+- `GET /admin/appointments` - List all appointments
+- `POST /admin/appointments` - Create appointment
+- `PUT /admin/appointments/{id}` - Update appointment
+- `DELETE /admin/appointments/{id}` - Delete appointment
+
+## Folder Structure
+
+```
+KG-AIChatBot/
+├── Hospital_chat_bot-main/
+│   ├── Backend/
+│   │   ├── main.py                 # FastAPI application
+│   │   ├── admin_api.py            # Admin endpoints
+│   │   ├── sqlite_appointments.py  # Database operations
+│   │   ├── requirements.txt        # Python dependencies
+│   │   ├── Dockerfile              # Backend container config
+│   │   └── sample_data/            # Sample data files
+│   ├── frontend/
+│   │   ├── src/                    # React source code
+│   │   ├── public/                 # Static assets
+│   │   ├── index.html              # Entry HTML
+│   │   ├── package.json            # Node dependencies
+│   │   ├── vite.config.js          # Vite configuration
+│   │   ├── Dockerfile              # Frontend container config
+│   │   └── nginx.conf              # Production server config
+│   ├── maIn.py                     # Streamlit standalone app
+│   ├── docker-compose.yml          # Service orchestration
+│   └── *.md                        # Documentation files
+├── *.bat                           # Windows utility scripts
+└── *.md                            # Additional guides
+```
