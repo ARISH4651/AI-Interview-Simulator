@@ -12,13 +12,14 @@ app = FastAPI(
     version=settings.VERSION,
     description="AI-powered interview simulator with RAG-enhanced intelligence",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    swagger_ui_parameters={"persistAuthorization": True}
 )
 
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -45,17 +46,28 @@ async def startup_event():
     print(f"Starting {settings.APP_NAME} v{settings.VERSION}")
     print(f"Environment: {settings.ENVIRONMENT}")
     
-    # Import services to initialize singletons
-    from app.core.firebase_config import firebase_service
+    # Initialize database
+    from app.core.database import init_db
+    await init_db()
+    
+    # Initialize services
     from app.services.rag.chroma_store import chroma_manager
     from app.services.llm.llm_router import llm_router
     
+    print("✅ ChromaDB initialized")
+    print("✅ LLM router initialized")
     print("✅ All services initialized")
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown"""
     print("Shutting down gracefully...")
+    
+    # Close database connections
+    from app.core.database import close_db
+    await close_db()
+    
+    print("✅ Shutdown complete")
 
 if __name__ == "__main__":
     import uvicorn

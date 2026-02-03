@@ -4,7 +4,7 @@ Analytics and stats endpoints
 from fastapi import APIRouter, HTTPException, Depends
 from app.api.endpoints.auth import get_current_user
 from app.services.llm.rate_limiter import rate_limiter
-from app.core.firebase_config import firebase_service
+# from app.core.firebase_config import firebase_service
 from typing import Dict
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
@@ -69,7 +69,7 @@ async def health_check():
     return {
         "status": "healthy",
         "services": {
-            "firebase": "connected",
+            "database": "connected",
             "chroma": "connected",
             "gemini": "available" if rate_limiter.can_call_gemini() else "rate_limited",
             "groq": "available" if rate_limiter.can_call_groq() else "rate_limited"

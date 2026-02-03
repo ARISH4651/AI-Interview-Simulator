@@ -1,209 +1,357 @@
-# AI Interview Simulator Backend
+# AI Interview Simulator - Backend Setup Guide
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Python 3.9+
-- Firebase project setup
-- Google Gemini API key
-- Groq API key
 
-### Installation
+- **Python 3.11+**
+- **PostgreSQL 14+** (with pgvector extension)
+- **Redis 7+**
+- **Git**
+
+### 1. Install PostgreSQL with pgvector
+
+#### Windows:
+```powershell
+# Install PostgreSQL
+winget install PostgreSQL.PostgreSQL
+
+# Install pgvector (after PostgreSQL is running)
+# Download from: https://github.com/pgvector/pgvector/releases
+# Or use WSL and follow Linux instructions
+```
+
+#### Linux/macOS:
+```bash
+# Install PostgreSQL
+sudo apt install postgresql postgresql-contrib  # Ubuntu/Debian
+brew install postgresql@14                       # macOS
+
+# Install pgvector
+git clone --branch v0.5.1 https://github.com/pgvector/pgvector.git
+cd pgvector
+make
+sudo make install
+```
+
+### 2. Install Redis
+
+#### Windows:
+```powershell
+# Using Chocolatey
+choco install redis-64
+
+# Or download from: https://github.com/microsoftarchive/redis/releases
+```
+
+#### Linux/macOS:
+```bash
+sudo apt install redis-server  # Ubuntu/Debian
+brew install redis             # macOS
+```
+
+### 3. Create Database
 
 ```bash
+# Start PostgreSQL service
+# Windows: Services app or `net start postgresql`
+# Linux: sudo systemctl start postgresql
+# macOS: brew services start postgresql
+
+# Create database
+psql -U postgres
+CREATE DATABASE ai_interview;
+\q
+```
+
+### 4. Clone and Setup Project
+
+```bash
+cd backend
+
 # Create virtual environment
 python -m venv venv
 
-# Activate (Windows)
-venv\Scripts\activate
-
-# Activate (Mac/Linux)
+# Activate virtual environment
+# Windows:
+.\venv\Scripts\activate
+# Linux/macOS:
 source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-### Configuration
+### 5. Configure Environment
 
-1. Copy `.env.example` to `.env`:
 ```bash
-copy .env.example .env  # Windows
-cp .env.example .env    # Mac/Linux
+# Copy template
+cp .env.template .env
+
+# Edit .env file with your settings
 ```
 
-2. Fill in your API keys in `.env`:
+**Required configurations:**
 ```env
-GEMINI_API_KEY=your_gemini_key_here
-GROQ_API_KEY=your_groq_key_here
-FIREBASE_PROJECT_ID=your_project_id
-FIREBASE_PRIVATE_KEY_PATH=./firebase-service-account.json
+# Database
+DATABASE_URL=postgresql+asyncpg://postgres:your_password@localhost:5432/ai_interview
+
+# Redis
+REDIS_URL=redis://localhost:6379/0
+
+# Storage
+LOCAL_STORAGE_PATH=./storage
+
+# API Keys (Get free keys)
+GEMINI_API_KEY=your_gemini_key  # https://makersuite.google.com/app/apikey
+GROQ_API_KEY=your_groq_key      # https://console.groq.com/keys
 ```
 
-3. Download Firebase service account JSON:
-   - Go to Firebase Console > Project Settings > Service Accounts
-   - Click "Generate New Private Key"
-   - Save as `firebase-service-account.json` in backend folder
-
-### Run Development Server
+### 6. Initialize Database
 
 ```bash
-# From backend folder
-uvicorn app.main:app --reload --port 8000
+# Run initialization script
+python scripts/init_db.py
 ```
 
-Server will start at: `http://localhost:8000`
-API docs: `http://localhost:8000/docs`
+This will:
+- ✅ Install pgvector extension
+- ✅ Create all database tables
+- ✅ Add vector columns
+- ✅ Create similarity search indexes
 
-## 📁 Project Structure
+### 7. Start the Server
+
+```bash
+# Development mode (with auto-reload)
+python -m uvicorn app.main:app --reload --port 8000
+
+# Or directly
+python app/main.py
+```
+
+Server will start at: **http://localhost:8000**
+
+API Documentation: **http://localhost:8000/docs**
+
+---
+
+## 📦 Project Structure
 
 ```
 backend/
 ├── app/
 │   ├── api/
-│   │   └── endpoints/
-│   │       ├── auth.py         # Authentication
-│   │       ├── interviews.py   # Interview sessions
-│   │       └── analytics.py    # Stats & health
+│   │   └── endpoints/        # API routes
+│   │       ├── auth.py
+│   │       ├── interviews.py
+│   │       └── analytics.py
 │   ├── core/
-│   │   ├── config.py           # Settings
-│   │   └── firebase_config.py  # Firebase init
+│   │   ├── config.py         # Settings
+│   │   ├── database.py       # DB setup
+│   │   ├── models.py         # SQLAlchemy models
+│   │   └── firebase_config.py (deprecated)
+│   ├── schemas/
+│   │   └── schemas.py        # Pydantic models
 │   ├── services/
+│   │   ├── cache/
+│   │   │   └── redis_service.py
+│   │   ├── storage/
+│   │   │   └── s3_service.py (local storage)
 │   │   ├── rag/
-│   │   │   └── chroma_store.py # Vector DB
+│   │   │   ├── pgvector_store.py
+│   │   │   └── chroma_store.py (deprecated)
 │   │   ├── llm/
 │   │   │   ├── gemini_client.py
 │   │   │   ├── groq_client.py
-│   │   │   ├── rate_limiter.py
-│   │   │   └── llm_router.py   # Smart routing
-│   │   └── interview_engine.py # Core logic
-│   ├── schemas/
-│   │   └── schemas.py          # Pydantic models
-│   └── main.py                 # FastAPI app
-├── chroma_db/                  # Local vector store
+│   │   │   └── llm_router.py
+│   │   └── interview_engine.py
+│   └── main.py              # FastAPI app
+├── scripts/
+│   └── init_db.py           # Database initialization
+├── storage/                 # Local file storage
+│   ├── resumes/
+│   └── audio/
+├── alembic/                 # Database migrations
 ├── requirements.txt
-├── .env.example
+├── .env.template
 └── README.md
 ```
 
-## 🔥 API Endpoints
+---
 
-### Authentication
-- `POST /auth/register` - Register new user
-- `POST /auth/verify-token` - Verify Firebase token
+## 🧪 Verify Installation
 
-### Interviews
-- `POST /interviews/upload-resume` - Upload resume
-- `POST /interviews/sessions` - Create interview session
-- `GET /interviews/sessions` - List user sessions
-- `GET /interviews/sessions/{id}` - Get session details
-- `POST /interviews/sessions/{id}/start` - Start interview
-- `POST /interviews/sessions/{id}/questions/{qid}/answer` - Submit answer
-- `POST /interviews/sessions/{id}/followup/{qid}` - Get follow-up question
-- `POST /interviews/sessions/{id}/end` - End session
-
-### Analytics
-- `GET /analytics/rate-limits` - Check API limits
-- `GET /analytics/user-stats` - User statistics
-- `GET /analytics/health` - Health check
-
-## 🧪 Testing
+### 1. Check Services
 
 ```bash
-# Interactive API docs
-# Open browser: http://localhost:8000/docs
+# PostgreSQL
+psql -U postgres -c "SELECT version();"
 
-# Test health endpoint
-curl http://localhost:8000/analytics/health
+# Redis
+redis-cli ping  # Should return: PONG
 
-# Test rate limits
-curl http://localhost:8000/analytics/rate-limits
+# pgvector
+psql -U postgres -d ai_interview -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
 ```
 
-## 🔑 Environment Variables
+### 2. Test API
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GEMINI_API_KEY` | Google Gemini API key | Yes |
-| `GROQ_API_KEY` | Groq API key | Yes |
-| `FIREBASE_PROJECT_ID` | Firebase project ID | Yes |
-| `FIREBASE_PRIVATE_KEY_PATH` | Path to service account JSON | Yes |
-| `CHROMA_DB_PATH` | ChromaDB storage path | No (default: ./chroma_db) |
-| `DEBUG` | Debug mode | No (default: True) |
-
-## 💡 Key Features
-
-### RAG-Enhanced Intelligence
-- Resume embeddings stored in ChromaDB
-- Semantic search for similar questions
-- Context-aware question generation
-
-### Smart LLM Routing
-- Automatic failover between Gemini & Groq
-- Rate limit tracking (15 RPM Gemini, 30 RPM Groq)
-- Optimal provider selection
-
-### Multi-Dimensional Evaluation
-- Content accuracy
-- Reasoning quality
-- Communication clarity
-- Completeness
-- Semantic similarity to ideal answers
-
-### Firebase Integration
-- Authentication (no custom implementation needed)
-- Firestore for session data
-- Storage for resume files
-
-## 🆓 Free Tier Limits
-
-- **Gemini**: 15 requests/minute
-- **Groq**: 30 requests/minute
-- **Firebase Firestore**: 50K reads/day
-- **Firebase Storage**: 5GB, 1GB downloads/day
-- **ChromaDB**: Unlimited (local)
-
-## 🐛 Troubleshooting
-
-### Firebase Error
 ```bash
-# Check service account file exists
-ls firebase-service-account.json
+# Health check
+curl http://localhost:8000/
 
-# Verify Firebase project ID in .env
+# API docs
+open http://localhost:8000/docs  # macOS
+start http://localhost:8000/docs # Windows
 ```
 
-### API Key Errors
+### 3. Test Database Connection
+
 ```bash
-# Test Gemini key
-curl https://generativelanguage.googleapis.com/v1/models?key=YOUR_KEY
-
-# Test Groq key
-curl https://api.groq.com/openai/v1/models \
-  -H "Authorization: Bearer YOUR_KEY"
+python -c "from app.core.database import engine; import asyncio; asyncio.run(engine.connect())"
 ```
-
-### ChromaDB Issues
-```bash
-# Delete and recreate
-rm -rf chroma_db
-# Restart server to regenerate
-```
-
-## 📝 Notes
-
-- First run will download embedding model (~80MB)
-- ChromaDB creates persistent storage automatically
-- Rate limiter resets every 60 seconds
-- Session data persists in Firebase
-
-## 🚀 Deployment
-
-See deployment guides:
-- Render: `render.yaml` (free tier)
-- Railway: Connect GitHub repo
-- Fly.io: `fly.toml` configuration
 
 ---
 
-**Ready to build! 🎉**
+## 🔧 Common Issues
+
+### Issue: pgvector not found
+```bash
+# Solution: Reinstall pgvector
+psql -U postgres -d ai_interview -c "CREATE EXTENSION vector;"
+```
+
+### Issue: Redis connection failed
+```bash
+# Windows: Start Redis
+redis-server
+
+# Linux: Start service
+sudo systemctl start redis-server
+```
+
+### Issue: Database connection error
+```bash
+# Check PostgreSQL is running
+# Windows: Services app
+# Linux: sudo systemctl status postgresql
+```
+
+### Issue: Permission denied on storage
+```bash
+# Create directory manually
+mkdir -p storage/resumes storage/audio
+chmod 755 storage -R
+```
+
+---
+
+## 📊 Database Migrations
+
+### Create new migration
+```bash
+alembic revision --autogenerate -m "description"
+```
+
+### Apply migrations
+```bash
+alembic upgrade head
+```
+
+### Rollback
+```bash
+alembic downgrade -1
+```
+
+---
+
+## 🔑 Getting Free API Keys
+
+### Google Gemini (15 RPM free)
+1. Visit: https://makersuite.google.com/app/apikey
+2. Sign in with Google account
+3. Create API key
+4. Add to `.env`: `GEMINI_API_KEY=your_key`
+
+### Groq (30 RPM free)
+1. Visit: https://console.groq.com/
+2. Sign up for free account
+3. Go to API Keys section
+4. Create new key
+5. Add to `.env`: `GROQ_API_KEY=your_key`
+
+---
+
+## 🚀 Running in Production
+
+### 1. Using Docker (Recommended)
+
+```dockerfile
+# Coming soon: Dockerfile
+```
+
+### 2. Using Systemd (Linux)
+
+```bash
+# Create service file: /etc/systemd/system/ai-interview.service
+[Unit]
+Description=AI Interview Backend
+After=network.target postgresql.service redis.service
+
+[Service]
+User=www-data
+WorkingDirectory=/path/to/backend
+Environment="PATH=/path/to/venv/bin"
+ExecStart=/path/to/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable ai-interview
+sudo systemctl start ai-interview
+```
+
+---
+
+## 🔒 Security Checklist
+
+- [ ] Change default database password
+- [ ] Use environment variables (never commit `.env`)
+- [ ] Enable CORS only for trusted origins
+- [ ] Use HTTPS in production
+- [ ] Implement rate limiting
+- [ ] Regular database backups
+- [ ] Keep dependencies updated
+
+---
+
+## 📚 Additional Resources
+
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [PostgreSQL pgvector](https://github.com/pgvector/pgvector)
+- [SQLAlchemy ORM](https://docs.sqlalchemy.org/)
+- [Redis Documentation](https://redis.io/docs/)
+- [Google Gemini API](https://ai.google.dev/docs)
+- [Groq API](https://console.groq.com/docs)
+
+---
+
+## 💬 Support
+
+For issues or questions:
+1. Check API docs: http://localhost:8000/docs
+2. Review logs in terminal
+3. Check database with: `psql -U postgres -d ai_interview`
+
+---
+
+## 🎯 Next Steps
+
+1. ✅ Backend is ready
+2. Set up frontend (see `/frontend/README.md`)
+3. Test end-to-end workflow
+4. Deploy to production

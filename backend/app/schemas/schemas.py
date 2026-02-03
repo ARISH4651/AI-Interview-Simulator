@@ -2,7 +2,7 @@
 Pydantic schemas for request/response validation
 """
 from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 # Auth Schemas
@@ -19,6 +19,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user_id: str
+    email: str
 
 # Interview Session Schemas
 class SessionCreate(BaseModel):
@@ -90,8 +91,8 @@ class SessionDetail(BaseModel):
 
 # Stats Schemas
 class RateLimitStats(BaseModel):
-    gemini: Dict[str, any]
-    groq: Dict[str, any]
+    gemini: Dict[str, Any]
+    groq: Dict[str, Any]
 
 # Generic Response
 class MessageResponse(BaseModel):

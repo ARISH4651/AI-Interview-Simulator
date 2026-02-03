@@ -16,14 +16,14 @@
 ┌────────────────────▼────────────────────────────────────────┐
 │              Core Interview Engine (RAG-Based)              │
 │  ┌─────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │   LLM Core  │  │  Vector DB   │  │  Eval Engine │      │
-│  │  (GPT-4o)   │  │  (Pinecone)  │  │  (Custom)    │      │
+│  │   LLM Core  │  │PostgreSQL    │  │  Eval Engine │      │
+│  │Gemini/Groq  │  │+ pgvector    │  │  (Custom)    │      │
 │  └─────────────┘  └──────────────┘  └──────────────┘      │
 └────────────────────┬────────────────────────────────────────┘
                      │
 ┌────────────────────▼────────────────────────────────────────┐
 │                   Data & Storage Layer                      │
-│    PostgreSQL + Redis + S3 (Audio/Resume Storage)          │
+│    PostgreSQL + Redis + Local File Storage                 │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -88,32 +88,31 @@ npx shadcn-ui@latest add card
 | **Python 3.11+** | Core Language | Best AI/ML ecosystem |
 | **FastAPI** | Web Framework | Async, fast, auto-docs |
 | **Pydantic** | Data Validation | Type safety, serialization |
-| **Celery** | Task Queue | Background job processing |
-| **Redis** | Cache & Queue | Fast in-memory operations |
-| **SQLAlchemy** | ORM | Database abstraction |
+| **PostgreSQL** | Primary Database | Reliable, ACID compliant, pgvector support |
+| **Redis** | Cache & Sessions | Fast in-memory operations |
+| **SQLAlchemy** | ORM | Async support, powerful queries |
 | **Alembic** | Migrations | Version control for DB |
 
-### **GenAI & RAG Stack** ⭐ (100% FREE)
+### **GenAI & RAG Stack** ⭐
 | Technology | Purpose | Why Chosen |
 |------------|---------|------------|
 | **Google Gemini 1.5 Flash** | Primary LLM | **FREE tier: 15 RPM**, fast, smart |
 | **Groq API (Llama 3)** | Alternative LLM | **FREE tier: 30 RPM**, blazing fast |
 | **LangChain** | LLM Framework | RAG orchestration, chains |
-| **ChromaDB** | Vector Database | **FREE, local**, persistent storage |
-| **Sentence Transformers** | Embeddings | Free, runs locally |
+| **PostgreSQL + pgvector** | Vector Database | Production-ready, scalable, SQL queries + vectors |
+| **Sentence Transformers** | Embeddings | Free, runs locally, high quality |
 | **LlamaIndex** | Data Indexing | Resume/doc parsing & indexing |
-| **Hugging Face** | OSS Models | All free, local inference |
 | **Whisper (Local)** | Speech-to-Text | Free, runs locally (CPU/GPU) |
 | **Web Speech API** | Browser STT | Built-in browser, 100% free |
 
-### **Database & Storage** (100% FREE)
+### **Database & Storage**
 | Technology | Purpose | Why Chosen |
 |------------|---------|------------|
-| **Firebase Firestore** | Primary DB | **FREE tier: 1GB storage**, NoSQL, real-time |
-| **Firebase Auth** | Authentication | Free unlimited users |
-| **Firebase Storage** | File Storage | **FREE tier: 5GB**, perfect for audio/resumes |
-| **ChromaDB** | Vector Store | **FREE, local**, persistent embeddings |
-| **LocalStorage/IndexedDB** | Client Cache | Browser storage, 100% free |
+| **PostgreSQL** | Primary DB | ACID, relations, JSON support, pgvector extension |
+| **pgvector** | Vector Embeddings | Native vector operations in PostgreSQL |
+| **Redis** | Cache/Sessions | Sub-millisecond latency, pub/sub |
+| **Local File Storage** | File Storage | Simple, no external dependencies, free |
+| **LocalStorage/IndexedDB** | Client Cache | Browser storage, offline capability |
 
 ### **DevOps & Infrastructure** (100% FREE)
 | Technology | Purpose | Why Chosen |
@@ -136,25 +135,25 @@ npx shadcn-ui@latest add card
 
 ## 🧠 RAG Architecture Deep Dive
 
-### **1. Document Ingestion Pipeline** (FREE)
+### **1. Document Ingestion Pipeline**
 ```python
-Resume/JD Upload → Store in Firebase Storage (FREE 5GB) 
-→ Parse (LlamaIndex) → Chunk → Embed (Sentence-BERT, runs locally FREE) 
-→ Store in ChromaDB (FREE, local) → Index for retrieval
+Resume/JD Upload → Store in Local File System
+→ Parse (LlamaIndex) → Chunk → Embed (Sentence-BERT, runs locally) 
+→ Store in PostgreSQL with pgvector → Index for retrieval
 ```
 
 **Components:**
-- **Storage**: Firebase Storage (FREE tier: 5GB)
-- **Parser**: PyPDF2, python-docx (FREE libraries)
-- **Chunker**: LangChain RecursiveTextSplitter (FREE)
-- **Embedder**: `all-MiniLM-L6-v2` (FREE, runs locally)
-- **Vector Store**: ChromaDB (FREE, persistent local storage)
+- **Storage**: Local File System (./storage directory)
+- **Parser**: PyPDF2, python-docx (document extraction)
+- **Chunker**: LangChain RecursiveTextSplitter
+- **Embedder**: `all-MiniLM-L6-v2` (384-dim vectors, runs locally)
+- **Vector Store**: PostgreSQL + pgvector (production-ready, ACID compliant)
 
-### **2. Question Generation Flow (RAG-Enhanced)** (FREE)
+### **2. Question Generation Flow (RAG-Enhanced)**
 ```python
-User Profile + Interview Type → Retrieve relevant context (ChromaDB) 
-→ Generate question (Gemini 1.5 Flash FREE API) 
-→ Validate + Store (Firebase) → Present to user
+User Profile + Interview Type → Retrieve relevant context (pgvector) 
+→ Generate question (Gemini 1.5 Flash) 
+→ Validate + Store (PostgreSQL) → Present to user
 ```
 
 **RAG Query Example:**
@@ -162,21 +161,21 @@ User Profile + Interview Type → Retrieve relevant context (ChromaDB)
 Query: "Generate a behavioral question for a software engineer with 
        3 years experience in Python and AWS"
 
-Retrieved Context (from ChromaDB - FREE):
+Retrieved Context (from pgvector):
 - User's resume: "Led migration to AWS Lambda"
 - Similar profiles: Common weak areas
 - Question bank: Highly rated behavioral questions
 
-Generated Question (via Gemini FREE API): 
+Generated Question (via Gemini API): 
 "Tell me about a time when you had to migrate a legacy system 
  to a cloud-based architecture. What challenges did you face?"
 ```
 
-### **3. Answer Evaluation Engine (Multi-Stage)** (FREE)
+### **3. Answer Evaluation Engine (Multi-Stage)**
 ```python
-User Answer → Transcribe (Web Speech API/Whisper local - FREE) 
-→ Embed answer (local model) → RAG: Retrieve ideal patterns (ChromaDB) 
-→ Gemini Flash evaluation (FREE API) → Multi-dimensional scoring 
+User Answer → Transcribe (Web Speech API/Whisper local) 
+→ Embed answer (local model) → RAG: Retrieve ideal patterns (pgvector) 
+→ Gemini Flash evaluation → Multi-dimensional scoring 
 → Feedback generation
 ```
 
@@ -187,17 +186,17 @@ User Answer → Transcribe (Web Speech API/Whisper local - FREE)
 4. **Completeness** (0-100): Covers all aspects
 5. **Confidence** (0-100): Speech analysis (if voice)
 
-**RAG Role in Evaluation (All FREE):**
-- Retrieve "gold standard" answers from ChromaDB
-- Compare semantic similarity (local embeddings)
+**RAG Role in Evaluation:**
+- Retrieve "gold standard" answers from PostgreSQL
+- Compare semantic similarity (pgvector cosine similarity)
 - Identify missing key points
-- Generate suggestions via Gemini Flash (15 RPM free)
+- Generate suggestions via Gemini Flash
 
-### **4. Follow-up Question Generator (Contextual RAG)** (FREE)
+### **4. Follow-up Question Generator (Contextual RAG)**
 ```python
 Previous Q + User Answer → Embed conversation (local model) 
-→ RAG: Retrieve follow-up patterns (ChromaDB) 
-→ Generate contextual follow-up (Gemini/Groq FREE API) 
+→ RAG: Retrieve follow-up patterns (pgvector) 
+→ Generate contextual follow-up (Gemini/Groq) 
 → Ensure difficulty adaptation
 ```
 

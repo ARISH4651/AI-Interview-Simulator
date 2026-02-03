@@ -3,18 +3,21 @@ Interview Engine - Core interview orchestration logic
 """
 from app.services.rag.chroma_store import chroma_manager
 from app.services.llm.llm_router import llm_router
-from app.core.firebase_config import firebase_service
+from app.core.database import async_session_maker
+from app.core.models import Interview, User
 from typing import Dict, List, Optional
 from datetime import datetime
+from sqlalchemy import select
 import uuid
 
 class InterviewEngine:
     """Orchestrates interview sessions with RAG-enhanced intelligence"""
     
     def __init__(self):
-        self.db = firebase_service.db
+        # Use database session for data storage
+        pass
     
-    def create_session(self, user_id: str, interview_type: str, 
+    async def create_session(self, user_id: str, interview_type: str, 
                        role: str, difficulty: str = "medium") -> Dict:
         """Create a new interview session"""
         session_id = str(uuid.uuid4())
